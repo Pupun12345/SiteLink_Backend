@@ -73,6 +73,12 @@ const userSchema = new mongoose.Schema({
   },
   experience: { type: String, default: null },
   experienceDescription: { type: String, default: null },
+  // Sabse oonchi padhai — key (utils/education.js). null = nahi bataya.
+  education: {
+    type: String,
+    enum: [...require('../utils/education').EDUCATION_LEVELS, null],
+    default: null,
+  },
   // Worker ka nominee — ₹50,000 Family Protection ka claim isi naam par
   // banta hai. Purane workers ke paas nahi hoga, isliye null allowed.
   nomineeName: { type: String, trim: true, maxlength: 100, default: null },

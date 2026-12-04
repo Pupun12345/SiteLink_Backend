@@ -28,6 +28,7 @@ const sendTokenResponse = (user, statusCode, res,isExists=false) => {
     userData.primarySkill = user.primarySkill;
     userData.additionalSkills = user.skills;
     userData.totalExperience = user.experience;
+    userData.education = user.education || null;
     userData.city = user.city;
     userData.workState = user.workState;
     userData.preferredCity = user.city;

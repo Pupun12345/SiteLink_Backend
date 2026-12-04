@@ -5,6 +5,7 @@ const { generateOTP, getOTPExpiry, DEV_OTP } = require('../utils/otpUtils');
 const { sendOtpSms } = require('../utils/sendOtpSms');
 const notifyUser = require('../utils/notifyUser');
 const notifyAdmin = require('../utils/notifyAdmin');
+const { normalizeEducation } = require('../utils/education');
 
 /// Worker ke documents ka review, app ko bhejne ke liye.
 ///
@@ -1127,6 +1128,7 @@ exports.getProfile = async (req, res) => {
         // DB me field `experience` hai, par app (create/edit dono me) ise
         // `totalExperience` naam se bhejti/padhti hai — wahi naam wapas do.
         totalExperience: regularUser.experience,
+        education: regularUser.education || null,
         experienceDescription: regularUser.experienceDescription,
         nomineeName: regularUser.nomineeName || null,
         gender: regularUser.gender,
@@ -1274,7 +1276,7 @@ exports.createWorkerProfile = async (req, res) => {
       user.city = workCity;
     }
 
-    const { name, dateOfBirth, gender, totalExperience, experienceDescription, willingtoRelocate, salaryType, salary, location, nomineeName } = req.body;
+    const { name, dateOfBirth, gender, totalExperience, education, experienceDescription, willingtoRelocate, salaryType, salary, location, nomineeName } = req.body;
 
     if (dateOfBirth) {
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -1338,6 +1340,15 @@ exports.createWorkerProfile = async (req, res) => {
       user.experience = exp;
     }
 
+    // Padhai — chips se key aati hai ('iti', 'graduate' ...). '' = hata do.
+    if (education !== undefined) {
+      const edu = normalizeEducation(education);
+      if (edu === undefined) {
+        return res.status(400).json({ success: false, message: "Invalid education level" });
+      }
+      user.education = edu;
+    }
+
     if (experienceDescription) {
       if (experienceDescription.length > 1000) {
         return res.status(400).json({ success: false, message: "Experience description must be less than 1000 characters" });
@@ -1399,7 +1410,7 @@ exports.createWorkerProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Worker profile created successfully',
-      user: { id: user._id, name: user.name, phone: user.phone, userType: user.userType, role: user.role, profileImage: user.profileImage, workCity: user.city, primarySkill: user.primarySkill, additionalSkills: user.skills, totalExperience: user.experience, workState: user.workState, willingtoRelocate: user.willingtoRelocate, salaryType: user.salaryType, salary: user.salary, governmentID: user.governmentID, workSamplesPhoto: user.workSamplesPhoto, experienceCertificate: user.experienceCertificate, language: user.language, isVerified: user.isVerified, verificationStatus: user.verificationStatus, isProfileCreated: user.isProfileCreated, subscription: user.subscription }
+      user: { id: user._id, name: user.name, phone: user.phone, userType: user.userType, role: user.role, profileImage: user.profileImage, workCity: user.city, primarySkill: user.primarySkill, additionalSkills: user.skills, totalExperience: user.experience, education: user.education, workState: user.workState, willingtoRelocate: user.willingtoRelocate, salaryType: user.salaryType, salary: user.salary, governmentID: user.governmentID, workSamplesPhoto: user.workSamplesPhoto, experienceCertificate: user.experienceCertificate, language: user.language, isVerified: user.isVerified, verificationStatus: user.verificationStatus, isProfileCreated: user.isProfileCreated, subscription: user.subscription }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -1414,7 +1425,7 @@ exports.editWorkerProfile = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const { primarySkillId, secondarySkillId, otherSkill, name, dateOfBirth, gender, totalExperience, experienceDescription, willingtoRelocate, salaryType, salary, location, workStateID, workCityID, nomineeName } = req.body;
+    const { primarySkillId, secondarySkillId, otherSkill, name, dateOfBirth, gender, totalExperience, education, experienceDescription, willingtoRelocate, salaryType, salary, location, workStateID, workCityID, nomineeName } = req.body;
 
     if (primarySkillId) {
       const parsedPrimaryId = parseInt(primarySkillId);
@@ -1521,6 +1532,15 @@ exports.editWorkerProfile = async (req, res) => {
       user.experience = exp;
       // Fresher (0 saal) — pichhle kaam ka description lagu nahi.
       if (exp === 0) user.experienceDescription = null;
+    }
+
+    // Padhai — chips se key aati hai ('iti', 'graduate' ...). '' = hata do.
+    if (education !== undefined) {
+      const edu = normalizeEducation(education);
+      if (edu === undefined) {
+        return res.status(400).json({ success: false, message: "Invalid education level" });
+      }
+      user.education = edu;
     }
 
     if (experienceDescription) {

@@ -1130,6 +1130,7 @@ function _formatApplicant(application) {
       primarySkill: w.primarySkill || null,
       skills: w.skills || [],
       totalExperience: w.experience || null,
+      education: w.education || null,
       phone: w.phone || null,
       workCity: w.city || null,
       workState: w.workState || null,
@@ -1186,7 +1187,7 @@ exports.getJobApplicants = async (req, res) => {
     }
 
     const applications = await Application.find({ job: id })
-      .populate('applicant', 'name profileImage primarySkill skills experience phone city workState isVerified adminRating adminRatingComment subscriptionStatus subscriptionExpiresAt governmentID experienceCertificate workSamplesPhoto')
+      .populate('applicant', 'name profileImage primarySkill skills experience education phone city workState isVerified adminRating adminRatingComment subscriptionStatus subscriptionExpiresAt governmentID experienceCertificate workSamplesPhoto')
       .sort({ createdAt: -1 })
       .lean();
 
