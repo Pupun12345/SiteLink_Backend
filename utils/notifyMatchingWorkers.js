@@ -81,6 +81,18 @@ async function notifyMatchingWorkers(job) {
     const targets = tagged.slice(0, MAX_WORKERS);
     if (!targets.length) return 0;
 
+    // Ek phone ko ek hi push. Ek phone par kai account (purana token pada
+    // reh gaya) ho to har account ke liye alag push jaata tha — job post
+    // karte hi 2-5 notification. Job post karne wale ka apna phone bhi
+    // chhodo (wahi phone kisi worker account par bhi ho sakta hai).
+    const poster = await User.findById(job.postedBy).select('fcmToken').lean();
+    const seen = new Set(poster?.fcmToken ? [poster.fcmToken] : []);
+    for (const w of targets) {
+      if (!w.fcmToken) continue;
+      if (seen.has(w.fcmToken)) w.fcmToken = null; // in-app record phir bhi banega
+      else seen.add(w.fcmToken);
+    }
+
     const data = { type: 'new_job', jobId: String(job._id) };
 
     // 1) In-app Alerts tab ke records (har worker ki bhasha me)

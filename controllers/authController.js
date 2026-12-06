@@ -378,6 +378,13 @@ exports.logout = async (req, res) => {
     // Save token to blacklist
     await BlacklistedToken.create({ token });
 
+    // Is phone par ab ye account nahi — uske push band. Pehle logout ke
+    // baad bhi purane account ki notifications isi phone par aati thi.
+    if (req.user?.id) {
+      await User.updateOne({ _id: req.user.id }, { $set: { fcmToken: null } })
+        .catch(() => {});
+    }
+
     res.status(200).json({
       success: true,
       message: "User logged out successfully",

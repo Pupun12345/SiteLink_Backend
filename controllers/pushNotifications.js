@@ -11,6 +11,15 @@ exports.saveFcmToken = async (req, res) => {
     await User.findByIdAndUpdate(req.user.id, {
       fcmToken,
     });
+    // Ek phone = ek token. Usi phone par pehle koi aur account login tha
+    // to token uske paas bhi pada rehta tha — nayi job par ek phone ko 2-5
+    // baar notification jaata tha. Ab token sirf aakhri login wale ka.
+    if (fcmToken) {
+      await User.updateMany(
+        { fcmToken, _id: { $ne: req.user.id } },
+        { $set: { fcmToken: null } },
+      );
+    }
     res.status(200).json({
       success: true,
       message: "FCM token saved",
