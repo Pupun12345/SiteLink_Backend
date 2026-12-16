@@ -2,6 +2,12 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const BlacklistedToken = require('../models/BlacklistedToken');
 const { isVerifiedWorker, NOT_VERIFIED } = require('../utils/verification');
+const { generateToken } = require('../utils/tokenUtils');
+
+// jsonwebtoken ke errors — sirf inhi par "token bekaar" (401).
+const JWT_ERRORS = new Set(['TokenExpiredError', 'JsonWebTokenError', 'NotBeforeError']);
+// Itna purana token ho to naya bhejo (sliding session).
+const REFRESH_AFTER_SEC = 7 * 24 * 60 * 60;
 
 exports.protect = async (req, res, next) => {
   let token;
@@ -53,12 +59,31 @@ exports.protect = async (req, res, next) => {
       });
     }
 
+    // Sliding session: token 7 din se purana ho to naya (poore JWT_EXPIRE
+    // ka) token header me bhej do — nayi app use chupchap save kar leti
+    // hai. Jo roz app chalata hai uska session kabhi expire nahi hota.
+    if (decoded.iat && Date.now() / 1000 - decoded.iat > REFRESH_AFTER_SEC) {
+      try {
+        res.setHeader('X-New-Token', generateToken(req.user._id));
+      } catch (_) { /* naya token na bane to purana hi chale */ }
+    }
+
     next();
 
   } catch (error) {
-    return res.status(401).json({
+    // Sirf token ki galti par 401 (app ise logout maanti hai). Pehle har
+    // error par 401 jaata tha — DB ka ek pal ka masla bhi user ko bahar
+    // nikal deta tha ("token jaldi expire ho jaata hai").
+    if (JWT_ERRORS.has(error?.name)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired token',
+      });
+    }
+    console.error('[protect] auth check failed (not a token problem):', error?.message);
+    return res.status(503).json({
       success: false,
-      message: 'Invalid or expired token',
+      message: 'Server is busy, please try again.',
     });
   }
 };
